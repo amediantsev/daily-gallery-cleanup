@@ -61,7 +61,7 @@ fun SettingsScreen(reminderTime: LocalTime, onReminderTimeChange: (LocalTime) ->
                         Icon(Icons.Filled.Warning, null, tint = MaterialTheme.colorScheme.error)
                     },
                     modifier = Modifier.clickable {
-                        context.startActivity(
+                        context.openSettings(
                             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                                 .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
                         )
@@ -72,7 +72,7 @@ fun SettingsScreen(reminderTime: LocalTime, onReminderTimeChange: (LocalTime) ->
             if (Build.VERSION.SDK_INT >= 31) {
                 val hint = if (noConfirm) R.string.no_confirm_on else R.string.no_confirm_off
                 Row(stringResource(R.string.no_confirm), stringResource(hint)) {
-                    context.startActivity(
+                    context.openSettings(
                         Intent(
                             Settings.ACTION_REQUEST_MANAGE_MEDIA,
                             Uri.fromParts("package", context.packageName, null),

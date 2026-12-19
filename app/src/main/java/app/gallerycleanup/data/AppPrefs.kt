@@ -16,11 +16,14 @@ class AppPrefs(context: Context) : ProgressStore {
     override var progress: ReviewProgress
         get() {
             // Saved on first use: the first launch fixes where "new" begins, later days must not move it.
-            if (!prefs.contains(FIRST_START)) progress = ReviewProgress.start(ZonedDateTime.now())
+            val now = ZonedDateTime.now()
+            if (!prefs.contains(FIRST_START)) progress = ReviewProgress.start(now)
             val recent = prefs.getStringSet(RECENT, emptySet()).orEmpty().associate { line ->
                 line.substringAfter(' ') to line.substringBefore(' ').toLong()
             }
+            // Not saved back: a clock that is behind for a moment must not lose the real progress.
             return ReviewProgress(prefs.getLong(FIRST_START, 0), prefs.getLong(REVIEWED_UP_TO, 0), recent)
+                .heldTo(now)
         }
         set(value) = prefs.edit()
             .putLong(FIRST_START, value.firstStartSec)

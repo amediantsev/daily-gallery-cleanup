@@ -19,6 +19,7 @@
     <string name="open_file">Відкрити</string>
     <string name="cannot_open">Не вдалося відкрити файл</string>
     <string name="request_failed">Не вдалося змінити файли</string>
+    <string name="read_failed">Не вдалося прочитати галерею, спробуй ще раз</string>
     <string name="back">Назад</string>
 
     <string name="access_title">Потрібен доступ до галереї</string>

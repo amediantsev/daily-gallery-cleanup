@@ -4,6 +4,7 @@ import app.gallerycleanup.core.MediaItem
 import app.gallerycleanup.core.ReviewProgress
 import app.gallerycleanup.data.ProgressStore
 import app.gallerycleanup.media.MediaSource
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -22,7 +23,11 @@ class CleanupViewModelTest {
     private class Gallery : MediaSource {
         var files = listOf<MediaItem>()
         var trash = listOf<MediaItem>()
-        override suspend fun addedSince(sec: Long) = files.filter { it.addedSec >= sec }
+        var unreadable = false
+        override suspend fun addedSince(sec: Long): List<MediaItem> {
+            if (unreadable) throw IOException("gallery is restarting")
+            return files.filter { it.addedSec >= sec }
+        }
         override suspend fun trashed() = trash
 
         /** What Android does when the owner confirms [request]. */
@@ -204,5 +209,45 @@ class CleanupViewModelTest {
         vm.restoreSelected()
         vm.confirm()
         assertNull("the file is no longer in the trash", vm.review.value.lastDone)
+    }
+
+    @Test
+    fun confirmedFileThatDidNotMoveKeepsTheReviewOpen() {
+        val vm = viewModel(item(2_000), item(3_000), item(4_000))
+        vm.toggle("uri:2000")
+        vm.toggle("uri:3000")
+        vm.finishReview()
+        gallery.files -= item(2_000) // Android says OK although it could not move uri:3000
+        vm.onRequestResult(true)
+        assertEquals(start, store.progress)
+        assertEquals(listOf(item(4_000), item(3_000)), vm.review.value.items)
+        assertEquals(setOf("uri:3000"), vm.review.value.marked)
+        assertNull(vm.review.value.lastDone)
+        assertEquals(Failure.CHANGE, vm.failures.tryReceive().getOrNull())
+    }
+
+    @Test
+    fun unreadableGalleryIsNotShownAsClean() {
+        val vm = viewModel(item(2_000))
+        vm.toggleAll()
+        gallery.unreadable = true
+        vm.refresh()
+        assertEquals(listOf(item(2_000)), vm.review.value.items)
+        assertEquals(setOf("uri:2000"), vm.review.value.marked)
+        assertEquals(Failure.READ, vm.failures.tryReceive().getOrNull())
+    }
+
+    @Test
+    fun unreadableGalleryDoesNotFinishTheReview() {
+        val vm = viewModel(item(2_000))
+        vm.toggleAll()
+        gallery.unreadable = true
+        vm.finishReview()
+        assertNull(vm.request.value)
+        assertEquals(start, store.progress)
+        assertEquals(Failure.READ, vm.failures.tryReceive().getOrNull())
+        gallery.unreadable = false
+        vm.finishReview()
+        assertEquals(listOf("uri:2000"), vm.request.value!!.uris)
     }
 }

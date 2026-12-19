@@ -2,6 +2,7 @@ package app.gallerycleanup.ui
 
 import android.Manifest
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -42,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gallerycleanup.R
-import app.gallerycleanup.core.MediaItem
 import app.gallerycleanup.data.AppPrefs
 import app.gallerycleanup.media.MediaAccess
 import app.gallerycleanup.media.mediaAccess
@@ -93,14 +93,14 @@ private fun Screens(
     onReminderTimeChange: (LocalTime) -> Unit,
 ) {
     var screen by rememberSaveable { mutableStateOf(Screen.REVIEW) }
-    var opened by remember { mutableStateOf<MediaItem?>(null) }
+    var openedUri by rememberSaveable { mutableStateOf<String?>(null) }
     val review by viewModel.review.collectAsStateWithLifecycle()
     val trash by viewModel.trash.collectAsStateWithLifecycle()
 
     LaunchedEffect(reviewRequests) {
         if (reviewRequests > 0) {
             screen = Screen.REVIEW
-            opened = null
+            openedUri = null
         }
     }
     BackHandler(enabled = screen != Screen.REVIEW) { screen = Screen.REVIEW }
@@ -110,7 +110,7 @@ private fun Screens(
             state = review,
             onToggle = viewModel::toggle,
             onToggleAll = viewModel::toggleAll,
-            onOpen = { opened = it },
+            onOpen = { openedUri = it.uri },
             onFinish = viewModel::finishReview,
             onTrash = { screen = Screen.TRASH },
             onSettings = { screen = Screen.SETTINGS },
@@ -118,7 +118,7 @@ private fun Screens(
         Screen.TRASH -> TrashScreen(
             state = trash,
             onToggle = viewModel::toggleTrash,
-            onOpen = { opened = it },
+            onOpen = { openedUri = it.uri },
             onRestore = viewModel::restoreSelected,
             onBack = { screen = Screen.REVIEW },
         )
@@ -129,7 +129,8 @@ private fun Screens(
         )
     }
     // Drawn over the grid, so the grid keeps its scroll position.
-    opened?.let { item -> ViewerScreen(item, onClose = { opened = null }) }
+    val opened = (review.items + trash.items).find { it.uri == openedUri }
+    if (opened != null) ViewerScreen(opened, onClose = { openedUri = null })
 }
 
 /** Passes each batch to Android, which moves the files after the owner confirms. */
@@ -148,8 +149,13 @@ private fun SystemRequests(viewModel: CleanupViewModel) {
             val ask = MediaStore.createTrashRequest(context.contentResolver, uris, current.toTrash)
             launcher.launch(IntentSenderRequest.Builder(ask.intentSender).build())
         } catch (e: RuntimeException) {
-            Toast.makeText(context, R.string.request_failed, Toast.LENGTH_LONG).show()
-            viewModel.onRequestResult(false)
+            viewModel.onRequestFailed()
+        }
+    }
+    LaunchedEffect(viewModel) {
+        for (failure in viewModel.failures) {
+            val text = if (failure == Failure.READ) R.string.read_failed else R.string.request_failed
+            Toast.makeText(context, text, Toast.LENGTH_LONG).show()
         }
     }
 }
@@ -195,6 +201,13 @@ private fun AccessGate(access: MediaAccess, onAnswer: () -> Unit) {
             Text(stringResource(if (mustUseSettings) R.string.open_settings else R.string.give_access))
         }
     }
+}
+
+/** Opens one of Android's settings pages, or the app's own page if this phone does not have it. */
+fun Context.openSettings(page: Intent) = try {
+    startActivity(page)
+} catch (e: ActivityNotFoundException) {
+    openAppSettings()
 }
 
 fun Context.openAppSettings() = startActivity(

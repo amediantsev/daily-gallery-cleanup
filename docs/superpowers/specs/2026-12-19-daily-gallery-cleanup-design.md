@@ -63,6 +63,7 @@ The app stores `reviewedUpTo`, a point in time. New files are, in short, photos 
 - On first launch `reviewedUpTo` is the start of today, so the first review covers today only.
 - Finishing a review moves it to the newest added-time among the files that were **shown**. A file that arrives while the grid is open is therefore offered next time.
 - A long download or recording may become visible only after a review that finished later than its added-time. So the app looks one day further back than `reviewedUpTo` (never before the first launch's start of day) and leaves out files it remembers were already shown in a finished review. It needs to remember only files from that one-day window.
+- If the phone's clock ran ahead during a review, progress counts as no later than the corrected time, so new files are still offered.
 - Leaving the grid, or declining the system dialog, changes nothing.
 
 ### Review screen (also the app's home screen)
@@ -84,6 +85,7 @@ The app stores `reviewedUpTo`, a point in time. New files are, in short, photos 
 - Tap marks or unmarks. Long press opens the file full screen; videos play there.
 - «Позначити все» becomes «Зняти все» once everything is marked.
 - The button reads «Лишити все» when nothing is marked, and finishes the review.
+- If Android confirms but a marked file did not move, or the gallery cannot be read, the app says so and the review stays open.
 - After the system confirms, the screen shows «Чисто! У кошику 2 файли, 48 МБ».
 - With nothing new, the same empty state without the count.
 - Marks survive rotation and opening a file. They need not survive the app being closed.

@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.MediaStore.Files.FileColumns
 import app.gallerycleanup.core.MediaItem
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -27,8 +28,15 @@ class MediaStoreSource(context: Context) : MediaSource {
                 putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, trashed)
             }
             val files = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL)
+            val found = try {
+                resolver.query(files, COLUMNS, query, null)
+            } catch (e: RuntimeException) {
+                throw IOException("Cannot read the gallery", e)
+            }
+            // Null while Android restarts its media service. An empty list would look like a clean gallery.
+            if (found == null) throw IOException("Cannot read the gallery")
             val items = mutableListOf<MediaItem>()
-            resolver.query(files, COLUMNS, query, null)?.use { cursor ->
+            found.use { cursor ->
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(0)
                     // Ids repeat between the phone's storage and an SD card, so the address needs the volume.

@@ -85,4 +85,19 @@ class ReviewProgressTest {
     fun finishingNothingChangesNothing() {
         assertEquals(start, start.finish(emptyList(), now))
     }
+
+    @Test
+    fun reviewDoneWithAClockAheadDoesNotHideLaterFiles() {
+        val aheadSec = s + 10 * day
+        val progress = ReviewProgress(aheadSec, aheadSec + 500, emptyMap())
+        val noon = ZonedDateTime.of(2026, 12, 19, 12, 0, 0, 0, kyiv)
+        val today = item(noon.toEpochSecond() - 60)
+        assertEquals(listOf(today), progress.heldTo(noon).pending(listOf(today)))
+    }
+
+    @Test
+    fun correctClockLeavesProgressAlone() {
+        val progress = start.finish(listOf(item(s + 10)), now)
+        assertEquals(progress, progress.heldTo(ZonedDateTime.of(2026, 12, 25, 9, 0, 0, 0, kyiv)))
+    }
 }

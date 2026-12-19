@@ -3,12 +3,14 @@ package app.gallerycleanup.reminder
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import app.gallerycleanup.R
 import app.gallerycleanup.core.Texts
 import app.gallerycleanup.data.AppPrefs
 import app.gallerycleanup.media.MediaAccess
 import app.gallerycleanup.media.MediaStoreSource
 import app.gallerycleanup.media.mediaAccess
+import java.io.IOException
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +25,9 @@ class ReminderReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 remind(context)
+            } catch (e: IOException) {
+                // The gallery cannot be read right now. The files carry over to the next reminder.
+                Log.w("Reminder", e)
             } finally {
                 pending.finish()
             }

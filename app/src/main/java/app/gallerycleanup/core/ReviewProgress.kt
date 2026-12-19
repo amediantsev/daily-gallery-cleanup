@@ -33,6 +33,15 @@ data class ReviewProgress(
         return moved.copy(recentlyReviewed = remembered.filterValues { it >= moved.queryFromSec })
     }
 
+    /**
+     * The same progress, but never ahead of [now]. A review done while the phone's clock ran ahead
+     * would otherwise hide every new file until real time caught up.
+     */
+    fun heldTo(now: ZonedDateTime): ReviewProgress = copy(
+        firstStartSec = minOf(firstStartSec, start(now).firstStartSec),
+        reviewedUpToSec = minOf(reviewedUpToSec, now.toEpochSecond()),
+    )
+
     companion object {
         /** First launch: only today's files count. */
         fun start(now: ZonedDateTime): ReviewProgress {
