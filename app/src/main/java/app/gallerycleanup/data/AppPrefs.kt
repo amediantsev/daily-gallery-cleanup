@@ -32,11 +32,17 @@ class AppPrefs(context: Context) : ProgressStore {
         get() = LocalTime.ofSecondOfDay(prefs.getInt(REMINDER_TIME, DEFAULT_REMINDER.toSecondOfDay()).toLong())
         set(value) = prefs.edit().putInt(REMINDER_TIME, value.toSecondOfDay()).apply()
 
+    /** Whether the app has already asked to send notifications; it asks by itself only once. */
+    var notificationsAsked: Boolean
+        get() = prefs.getBoolean(NOTIFICATIONS_ASKED, false)
+        set(value) = prefs.edit().putBoolean(NOTIFICATIONS_ASKED, value).apply()
+
     private companion object {
         const val FIRST_START = "first_start_sec"
         const val REVIEWED_UP_TO = "reviewed_up_to_sec"
         const val RECENT = "recently_reviewed"
         const val REMINDER_TIME = "reminder_time"
+        const val NOTIFICATIONS_ASKED = "notifications_asked"
         val DEFAULT_REMINDER: LocalTime = LocalTime.of(21, 0)
     }
 }

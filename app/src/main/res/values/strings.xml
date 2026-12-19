@@ -1,4 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Чистка дня</string>
+
+    <string name="review_title">Нове · %1$s</string>
+    <string name="review_title_empty">Нове</string>
+    <string name="mark_all">Позначити все</string>
+    <string name="clear_all">Зняти все</string>
+    <string name="clean">Чисто!</string>
+    <string name="nothing_new">Нових фото й відео немає</string>
+
+    <string name="trash">Кошик</string>
+    <string name="trash_empty">Кошик порожній</string>
+    <string name="restore">Відновити</string>
+    <string name="restore_count">Відновити %1$d</string>
+
+    <string name="photo">Фото</string>
+    <string name="video">Відео %1$s</string>
+    <string name="open_file">Відкрити</string>
+    <string name="cannot_open">Не вдалося відкрити файл</string>
+    <string name="request_failed">Не вдалося змінити файли</string>
+    <string name="back">Назад</string>
+
+    <string name="access_title">Потрібен доступ до галереї</string>
+    <string name="access_none">Щоб показати все нове за день, застосунку потрібен доступ до всіх фото й відео. Без твоєї позначки нічого не видаляється.</string>
+    <string name="access_partial">Зараз доступ є лише до вибраних фото, тому частину нових файлів тут не видно. Дозволь доступ до всіх фото й відео.</string>
+    <string name="give_access">Дати доступ</string>
+    <string name="open_settings">Відкрити налаштування</string>
+
+    <string name="settings">Налаштування</string>
+    <string name="notifications_off">Сповіщення вимкнені</string>
+    <string name="notifications_off_hint">Нагадування не приходитимуть. Торкнись, щоб увімкнути.</string>
+    <string name="reminder_time">Час нагадування</string>
+    <string name="no_confirm">Без підтвердження системи</string>
+    <string name="no_confirm_on">Увімкнено: файли йдуть у кошик без вікна Android.</string>
+    <string name="no_confirm_off">Вимкнено: Android питає щоразу. Торкнись і дозволь керування медіа.</string>
+    <string name="on_time">Щоб нагадування приходили вчасно</string>
+    <string name="on_time_hint">На Xiaomi відкрий налаштування застосунку, увімкни «Автозапуск» і в розділі батареї вибери «Без обмежень».</string>
+    <string name="version">Версія</string>
+    <string name="save">Зберегти</string>
+    <string name="cancel">Скасувати</string>
+
+    <string name="channel_reminder">Щоденне нагадування</string>
+    <string name="reminder_title">Почистимо галерею?</string>
+    <string name="no_access_title">Немає доступу до галереї</string>
+    <string name="no_access_text">Торкнись, щоб дозволити доступ до всіх фото й відео.</string>
 </resources>

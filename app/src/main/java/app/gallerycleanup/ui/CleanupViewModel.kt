@@ -100,7 +100,10 @@ class CleanupViewModel(
 
     fun restoreSelected() = startWork {
         val selected = _trash.value.selected
-        Work(source.trashed().filter { it.uri in selected }.batches(), toTrash = false) {}
+        Work(source.trashed().filter { it.uri in selected }.batches(), toTrash = false) {
+            // "In the trash: 2 files" would no longer be true.
+            _review.update { it.copy(lastDone = null) }
+        }
     }
 
     /** True once per request, so a screen rebuilt after a rotation does not ask Android again. */

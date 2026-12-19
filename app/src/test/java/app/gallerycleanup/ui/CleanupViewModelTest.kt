@@ -191,4 +191,18 @@ class CleanupViewModelTest {
         assertEquals(listOf(item(1_600)), vm.trash.value.items)
         assertEquals(emptySet<String>(), vm.trash.value.selected)
     }
+
+    @Test
+    fun restoringClearsTheSummaryOfTheLastReview() {
+        val vm = viewModel(item(2_000))
+        vm.toggleAll()
+        vm.finishReview()
+        vm.confirm()
+        assertEquals(Done(1, 10), vm.review.value.lastDone)
+        vm.refreshTrash()
+        vm.toggleTrash("uri:2000")
+        vm.restoreSelected()
+        vm.confirm()
+        assertNull("the file is no longer in the trash", vm.review.value.lastDone)
+    }
 }
