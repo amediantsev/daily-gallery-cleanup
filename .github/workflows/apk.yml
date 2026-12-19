@@ -1,0 +1,133 @@
+# Builds the APK on every PR and on main, and publishes it as a GitHub release
+# so it can be downloaded straight to a phone:
+#   - main   -> a new release per merge: v0.1.0, v0.2.0, ... with gallery-cleanup-0.N.0.apk.
+#               Releases are never replaced; the newest is always at
+#               https://github.com/<owner>/<repo>/releases/latest
+#   - PR #N  -> pre-release "pr-N" with gallery-cleanup-pr-N.apk (deleted when the PR closes)
+#               + a PR comment with the link
+# Version numbers come from tools/next-version.sh.
+name: APK
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: apk-${{ github.event.pull_request.number || github.ref }}
+  # PR builds: a newer push makes the older build pointless. main: every merge gets its own
+  # release, so builds wait for each other instead (that also keeps the numbers in order).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  build:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the release tags are needed to pick the next version number
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Pick version
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -n "$PR" ]; then
+            read -r name code < <(tools/next-version.sh pr "$PR")
+            apk="gallery-cleanup-pr-$PR.apk"
+          else
+            read -r name code < <(tools/next-version.sh)
+            apk="gallery-cleanup-$name.apk"
+          fi
+          echo "Version $name (code $code) -> $apk"
+          { echo "VERSION_NAME=$name"; echo "VERSION_CODE=$code"; echo "APK=$apk"; } >> "$GITHUB_ENV"
+
+      - name: Test and build
+        run: ./gradlew testDebugUnitTest assembleRelease -PcleanupVersionName="$VERSION_NAME" -PcleanupVersionCode="$VERSION_CODE"
+
+      - name: Check the signing key
+        # An APK signed with any other key would not install over the previous version.
+        run: |
+          want="$(keytool -list -v -keystore app/signing.keystore -storepass cleanup | sed -n 's/.*SHA256: //p' | tr -d ':' | tr 'A-F' 'a-f')"
+          got="$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | sed -n 's/.*certificate SHA-256 digest: //p')"
+          echo "want $want"
+          echo "got  $got"
+          [ -n "$want" ] && [ "$want" = "$got" ]
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/release/app-release.apk "$APK"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gallery-cleanup-apk
+          path: ${{ env.APK }}
+          retention-days: 30
+
+      - name: Publish PR pre-release
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          tag="pr-$PR"
+          gh release delete "$tag" --cleanup-tag --yes 2>/dev/null || true
+          gh api -X DELETE "repos/$GH_REPO/git/refs/tags/$tag" 2>/dev/null || true
+          gh release create "$tag" "$APK" \
+            --prerelease --latest=false --target "$SHA" \
+            --title "Чистка дня: PR #$PR build ($VERSION_NAME)" \
+            --notes "Test build from PR #$PR (commit ${SHA:0:7}). Deleted when the PR is closed."
+
+          url="https://github.com/$GH_REPO/releases/download/$tag/$APK"
+          marker="<!-- apk-build -->"
+          body="$marker
+          📱 **APK for this PR:** [$APK]($url)
+
+          Version \`$VERSION_NAME\`, built from commit \`${SHA:0:7}\`. Open the link on the phone to download and install it."
+          id="$(gh api "repos/$GH_REPO/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -1)"
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -f body="$body" >/dev/null
+          else
+            gh pr comment "$PR" --body "$body"
+          fi
+
+      - name: Publish release
+        if: github.event_name == 'push'
+        run: |
+          tag="v$VERSION_NAME"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists for this commit; nothing to publish."
+            exit 0
+          fi
+          gh release create "$tag" "$APK" \
+            --latest --target "$GITHUB_SHA" \
+            --title "Чистка дня $VERSION_NAME" \
+            --generate-notes
+
+  cleanup:
+    if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete PR pre-release
+        env:
+          TAG: pr-${{ github.event.pull_request.number }}
+        run: |
+          gh release delete "$TAG" --cleanup-tag --yes || true
+          # --cleanup-tag has left pr-N tags behind before; make sure the tag is gone.
+          gh api -X DELETE "repos/$GH_REPO/git/refs/tags/$TAG" || true
