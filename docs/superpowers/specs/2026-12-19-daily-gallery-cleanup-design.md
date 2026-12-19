@@ -93,7 +93,7 @@ The app stores `reviewedUpTo`, a point in time. New files are, in short, photos 
 
 Xiaomi's gallery may not show files in Android's own trash, so the app has its own list of trashed photos and videos. Tap to select, then «Відновити». Android empties the trash itself after a period it sets (30 days in standard Android; the docs do not promise a number).
 
-Whether an app may list trashed files that other apps created is not documented. Check this on the emulator before building the screen. If it is not allowed, the app remembers the addresses of files it trashed and lists those.
+Android's docs do not say whether an app may list trashed files that other apps created. Checked on the emulator (Android 15) on 2026-12-19: it may, with ordinary access to photos and videos. Media management access also removed the confirmation dialog there.
 
 ### Notification
 
